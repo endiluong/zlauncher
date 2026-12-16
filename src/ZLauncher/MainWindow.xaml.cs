@@ -21,11 +21,10 @@ public partial class MainWindow : Window
     readonly ICollectionView _view;
     readonly DispatcherTimer _statusTimer = new() { Interval = TimeSpan.FromSeconds(1.5) };
     readonly DispatcherTimer _opacityTimer = new() { Interval = TimeSpan.FromMilliseconds(200) };
-    readonly DispatcherTimer _zboardTimer = new() { Interval = TimeSpan.FromSeconds(3) };
+    readonly DispatcherTimer _zboardTimer = new() { Interval = TimeSpan.FromSeconds(10) };
     int _tab;
-    bool _refreshing, _autostartBusy, _zboardBusy, _zboardPolling;
+    bool _refreshing, _autostartBusy, _zboardPolling;
     IntPtr _hwnd;
-    ZBoardSettingsWindow? _zboardSettings;
 
     const int HotkeyId = 0x5A4C;
 
@@ -47,7 +46,7 @@ public partial class MainWindow : Window
         foreach (var app in _settings.Apps) _apps.Add(AppEntry.FromFile(app.Path, app.Name));
         UpdateAppsStatus();
 
-        _statusTimer.Tick += (_, _) => RefreshWidget();
+        _statusTimer.Tick += (_, _) => { RefreshWidget(); RefreshHome(); };
         _zboardTimer.Tick += async (_, _) => await RefreshZBoard();
         _opacityTimer.Tick += (_, _) =>
         {
@@ -148,7 +147,7 @@ public partial class MainWindow : Window
         WidgetsTab.Foreground = tab == 1 ? (Brush)FindResource("Text") : (Brush)FindResource("Dim");
 
         if (AppsEnabled && _settings.Tab != tab) { _settings.Tab = tab; _settings.Save(); }
-        if (tab == 1) { RefreshWidget(); RefreshAutostart(); _statusTimer.Start(); _zboardTimer.Stop(); }
+        if (tab == 1) { RefreshWidget(); RefreshHome(); RefreshAutostart(); _statusTimer.Start(); _zboardTimer.Stop(); }
         else { _statusTimer.Stop(); Search.Focus(); _ = RefreshZBoard(); _zboardTimer.Start(); }
     }
 
@@ -240,7 +239,7 @@ public partial class MainWindow : Window
         }
         else if (e.Key == Key.Enter && Search.Text.Length > 0 && ZBoardMatches)
         {
-            OpenZBoard(ZBoardControl.TailscaleUrl);
+            OpenZBoard();
             e.Handled = true;
         }
         else if (e.Key == Key.Escape)
@@ -294,117 +293,28 @@ public partial class MainWindow : Window
 
     async Task RefreshZBoard()
     {
-        if (_zboardBusy || _zboardPolling) return;
+        if (_zboardPolling) return;
         _zboardPolling = true;
-        try { ShowZBoardState(await ZBoardControl.IsRunningAsync()); }
+        try
+        {
+            bool running = await ZBoardControl.IsRunningAsync();
+            ZBoardStatus.Text = running ? "Running on the home server" : "No answer from the home server";
+            ZBoardDot.Fill = (Brush)FindResource(running ? "Green" : "Red");
+        }
         finally { _zboardPolling = false; }
     }
 
-    void ShowZBoardState(bool running, string? message = null)
-    {
-        if (_zboardBusy) return;
-        ZBoardStatus.Text = message ?? (running ? "Running on localhost:3000" : "Stopped");
-        ZBoardDot.Fill = (Brush)FindResource(running ? "Green" : "Faint");
-        ZBoardStart.Visibility = running ? Visibility.Collapsed : Visibility.Visible;
-        ZBoardRestart.Visibility = ZBoardStop.Visibility = running ? Visibility.Visible : Visibility.Collapsed;
-        ZBoardStart.IsEnabled = ZBoardRestart.IsEnabled = ZBoardStop.IsEnabled = true;
-    }
+    void OnZBoardOpen(object sender, RoutedEventArgs e) => OpenZBoard();
 
-    void SetZBoardBusy(string text)
-    {
-        _zboardBusy = true;
-        ZBoardStatus.Text = text;
-        ZBoardDot.Fill = (Brush)FindResource("Accent");
-        ZBoardStart.IsEnabled = ZBoardRestart.IsEnabled = ZBoardStop.IsEnabled = false;
-    }
-
-    async void OnZBoardStart(object sender, RoutedEventArgs e)
-    {
-        if (_zboardBusy) return;
-        bool restart = sender == ZBoardRestart;
-        SetZBoardBusy(restart ? "Restarting..." : "Starting...");
-        var (ok, message) = await ZBoardControl.StartAsync();
-        _zboardBusy = false;
-        bool running = await ZBoardControl.IsRunningAsync();
-        ShowZBoardState(running, ok ? null : message);
-    }
-
-    async void OnZBoardStop(object sender, RoutedEventArgs e)
-    {
-        if (_zboardBusy) return;
-        SetZBoardBusy("Stopping...");
-        bool stopped = await ZBoardControl.StopAsync();
-        _zboardBusy = false;
-        ShowZBoardState(!stopped, stopped ? null : "Still running (couldn't stop it)");
-    }
-
-    void OnZBoardOpen(object sender, RoutedEventArgs e) => OpenZBoard(ZBoardControl.TailscaleUrl);
-
-    void OnZBoardOpenMore(object sender, RoutedEventArgs e)
-    {
-        var button = (Button)sender;
-        var menu = new ContextMenu();
-        AddOpenItems(menu);
-        menu.PlacementTarget = button;
-        menu.Placement = PlacementMode.Bottom;
-        menu.IsOpen = true;
-    }
-
-    void AddOpenItems(ItemsControl menu)
-    {
-        var tailscale = new MenuItem { Header = "Open via Tailscale", InputGestureText = "zboard.coat-halosaur.ts.net" };
-        tailscale.Click += (_, _) => OpenZBoard(ZBoardControl.TailscaleUrl);
-        menu.Items.Add(tailscale);
-        var local = new MenuItem { Header = "Open on this PC", InputGestureText = "localhost:3000" };
-        local.Click += (_, _) => OpenZBoard(ZBoardControl.LocalUrl);
-        menu.Items.Add(local);
-    }
-
-    void OpenZBoard(string url)
+    void OpenZBoard()
     {
         try
         {
-            ZBoardControl.Open(url);
+            ZBoardControl.Open();
             Search.Clear();
             WindowState = WindowState.Minimized;
         }
-        catch (Exception ex) { ZBoardStatus.Text = "Couldn't open the browser: " + ex.Message; }
-    }
-
-    void OnZBoardMenu(object sender, ContextMenuEventArgs e)
-    {
-        var menu = ZBoardCard.ContextMenu!;
-        menu.Items.Clear();
-        AddOpenItems(menu);
-        menu.Items.Add(new Separator());
-        bool running = ZBoardStop.Visibility == Visibility.Visible;
-        foreach (var (header, handler, enabled) in new (string, RoutedEventHandler, bool)[]
-        {
-            ("Start", OnZBoardStart, !running),
-            ("Restart", (s, a) => OnZBoardStart(ZBoardRestart, a), running),
-            ("Stop", OnZBoardStop, running),
-        })
-        {
-            var item = new MenuItem { Header = header, IsEnabled = enabled && !_zboardBusy };
-            item.Click += handler;
-            menu.Items.Add(item);
-        }
-        menu.Items.Add(new Separator());
-        var settings = new MenuItem { Header = "Settings..." };
-        settings.Click += OnZBoardSettings;
-        menu.Items.Add(settings);
-        var log = new MenuItem { Header = "Open server log" };
-        log.Click += (_, _) => { if (System.IO.File.Exists(ZBoardControl.ServerLog)) ZBoardControl.OpenFile(ZBoardControl.ServerLog); };
-        menu.Items.Add(log);
-    }
-
-    void OnZBoardSettings(object sender, RoutedEventArgs e)
-    {
-        if (_zboardSettings is { IsLoaded: true }) { _zboardSettings.Activate(); return; }
-        _zboardSettings = new ZBoardSettingsWindow { Owner = this };
-        _zboardSettings.Restarted += () => _ = RefreshZBoard();
-        _zboardSettings.Closed += (_, _) => _zboardSettings = null;
-        _zboardSettings.Show();
+        catch (Win32Exception ex) { ZBoardStatus.Text = "Couldn't open the browser: " + ex.Message; }
     }
 
     // ---------- Widgets: ZMonitor ----------
@@ -512,6 +422,47 @@ public partial class MainWindow : Window
         var t = new DispatcherTimer { Interval = TimeSpan.FromMilliseconds(900) };
         t.Tick += (_, _) => { t.Stop(); RefreshWidget(); };
         t.Start();
+    }
+
+    // ---------- Widgets: ZHome (Local LLM, Services) ----------
+
+    void RefreshHome()
+    {
+        bool was = _refreshing;
+        _refreshing = true;
+        try
+        {
+            bool installed = ZHomeControl.IsInstalled, running = ZHomeControl.IsRunning;
+            HomeStatus.Text = !installed ? "Not installed (run build.cmd)" : running ? "Running" : "Off";
+            HomeDot.Fill = (Brush)FindResource(running ? "Green" : "Faint");
+            HomeOptions.IsEnabled = installed;
+            LlmSwitch.IsChecked = running && ZHomeControl.Get("ShowLlm", true);
+            ServicesSwitch.IsChecked = running && ZHomeControl.Get("ShowServices", true);
+            HomeTopmostSwitch.IsChecked = ZHomeControl.Get("Topmost", true);
+            HomeLockSwitch.IsChecked = ZHomeControl.Get("Locked", false);
+            HomeAutostartSwitch.IsChecked = ZHomeControl.Autostart;
+        }
+        finally { _refreshing = was; }
+    }
+
+    void OnHomeWidget(object sender, RoutedEventArgs e)
+    {
+        if (_refreshing) return;
+        var sw = (ToggleButton)sender;
+        if (!ZHomeControl.Show((string)sw.Tag, sw.IsChecked == true)) SetQuietly(sw, sw.IsChecked != true);
+        _statusTimer.Stop(); _statusTimer.Start(); // give it a moment before the next status check
+    }
+
+    void OnHomeOption(object sender, RoutedEventArgs e)
+    {
+        if (_refreshing) return;
+        var sw = (ToggleButton)sender;
+        if (!ZHomeControl.Set((string)sw.Tag, sw.IsChecked == true)) SetQuietly(sw, sw.IsChecked != true);
+    }
+
+    void OnHomeAutostart(object sender, RoutedEventArgs e)
+    {
+        if (!_refreshing) ZHomeControl.Autostart = HomeAutostartSwitch.IsChecked == true;
     }
 
     // ---------- Win32 ----------

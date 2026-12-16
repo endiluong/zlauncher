@@ -1,4 +1,4 @@
-# Push a tag like v1.0.0 -> builds Z Launcher + ZMonitor and publishes a GitHub Release with the zip.
+# Push a tag like v1.0.0 -> builds Z Launcher, ZMonitor and ZHome and publishes a GitHub Release with the zip.
 name: Release
 
 on:
@@ -25,6 +25,7 @@ jobs:
           $name = "ZLauncher-$version-win-x64"
           $dist = "dist\$name"
           dotnet publish src\ZMonitor\ZMonitor.csproj -c Release -o "$dist\ZMonitor" -p:Version=$version
+          dotnet publish src\ZHome\ZHome.csproj -c Release -o "$dist\ZHome" -p:Version=$version
           dotnet publish src\ZLauncher\ZLauncher.csproj -c Release -o "$dist\ZLauncher" -p:Version=$version
           Get-ChildItem $dist -Recurse -Filter *.pdb | Remove-Item
           Copy-Item packaging\install.cmd, README.md $dist
