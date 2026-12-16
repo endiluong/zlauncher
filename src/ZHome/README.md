@@ -16,6 +16,7 @@ Both lists start empty. They live in `%APPDATA%\ZHome\settings.json`, so address
 
 ```json
 {
+  "OffNote": "The bot uses the cloud",
   "Models": [
     { "Name": "Big model", "Kind": "Strata", "Profile": "%USERPROFILE%\\models\\big.json", "Note": "Shared on the network" },
     { "Name": "Qwen3 14B", "Kind": "Ollama", "Model": "qwen3:14b", "Note": "This PC only" }
@@ -27,6 +28,8 @@ Both lists start empty. They live in `%APPDATA%\ZHome\settings.json`, so address
   ]
 }
 ```
+
+`Note` is shown while that model is on, `OffNote` while none is.
 
 **Models**
 
