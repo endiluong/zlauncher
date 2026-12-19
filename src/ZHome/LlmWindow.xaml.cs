@@ -50,7 +50,7 @@ public partial class LlmWindow : WidgetWindow
         Current.Change(s => s.SelectedModel = model.Name);
         _error = null;
         if (Power.IsChecked == true) await SwitchToAsync(model);
-        else Show("Off", "Faint", "");
+        else Show("Off", "Faint", Current.OffNote);
     }
 
     /// <summary>Stops what runs and loads <paramref name="model"/> (null = just off). A newer click cancels an older one.</summary>
@@ -99,7 +99,7 @@ public partial class LlmWindow : WidgetWindow
             });
             if (ready) LocalModels.Running = model!.Name;
             if (_error != null) Show("Didn't work", "Red", _error);
-            else if (model == null) Show("Off", "Faint", "");
+            else if (model == null) Show("Off", "Faint", Current.OffNote);
             else if (ready) Show("Ready", "Green", model.Note);
             else Show("Loading...", "Orange", "");
         }

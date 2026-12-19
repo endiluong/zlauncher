@@ -52,6 +52,8 @@ sealed class Settings
     /// <summary>Colour laid over the acrylic (#AARRGGBB), as in ZMonitor.</summary>
     public string Tint { get; set; } = "#38000000";
     public string SelectedModel { get; set; } = "";
+    /// <summary>Small line shown while no model is on, e.g. "Zorg uses the cloud".</summary>
+    public string OffNote { get; set; } = "";
     public List<ModelEntry> Models { get; set; } = new();
     public List<ServiceEntry> Services { get; set; } = new();
     public Dictionary<string, WidgetPosition> Positions { get; set; } = new();
