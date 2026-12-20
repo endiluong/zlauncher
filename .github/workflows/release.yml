@@ -26,6 +26,8 @@ jobs:
           $dist = "dist\$name"
           dotnet publish src\ZMonitor\ZMonitor.csproj -c Release -o "$dist\ZMonitor" -p:Version=$version
           dotnet publish src\ZHome\ZHome.csproj -c Release -o "$dist\ZHome" -p:Version=$version
+          dotnet publish src\ZClaude\ZClaude.csproj -c Release -o "$dist\ZClaude" -p:Version=$version
+          dotnet publish src\ZGame\ZGame.csproj -c Release -o "$dist\ZGame" -p:Version=$version
           dotnet publish src\ZLauncher\ZLauncher.csproj -c Release -o "$dist\ZLauncher" -p:Version=$version
           Get-ChildItem $dist -Recurse -Filter *.pdb | Remove-Item
           Copy-Item packaging\install.cmd, README.md $dist
