@@ -1,6 +1,7 @@
 using System.Diagnostics;
 using System.Runtime.InteropServices;
 using System.Windows;
+using System.Windows.Controls;
 using System.Windows.Input;
 using System.Windows.Interop;
 using System.Windows.Media;
@@ -106,6 +107,7 @@ public partial class MainWindow : Window
         GpuCard.Visibility = Vis(_settings.ShowGpu);
         RamCard.Visibility = Vis(_settings.ShowRam);
         NetCard.Visibility = Vis(_settings.ShowNet);
+        PlaceCards();
 
         ApplySection("Fps", _settings.FpsExpanded);
         ApplySection("Cpu", _settings.CpuExpanded);
@@ -255,8 +257,53 @@ public partial class MainWindow : Window
             "Ram" => _settings.RamExpanded = !_settings.RamExpanded,
             _ => _settings.NetworkExpanded = !_settings.NetworkExpanded,
         };
-        _settings.Save();
         ApplySection(key, open);
+        // Cards side by side fold together, otherwise one would leave a hole next to the other.
+        if (key != "Fps" && Neighbour(key) is { } other)
+        {
+            switch (other)
+            {
+                case "Cpu": _settings.CpuExpanded = open; break;
+                case "Gpu": _settings.GpuExpanded = open; break;
+                case "Ram": _settings.RamExpanded = open; break;
+                default: _settings.NetworkExpanded = open; break;
+            }
+            ApplySection(other, open);
+        }
+        _settings.Save();
+    }
+
+    (string Key, Border Card)[] VisibleCards() =>
+        new (string Key, Border Card)[] { ("Cpu", CpuCard), ("Gpu", GpuCard), ("Ram", RamCard), ("Net", NetCard) }
+            .Where(c => c.Card.Visibility == Visibility.Visible).ToArray();
+
+    string? Neighbour(string key)
+    {
+        var cards = VisibleCards();
+        int i = Array.FindIndex(cards, c => c.Key == key) ^ 1; // 0-1 and 2-3 share a row
+        return i < cards.Length ? cards[i].Key : null;
+    }
+
+    /// <summary>Two cards per row in reading order; a last one alone takes the full width.</summary>
+    void PlaceCards()
+    {
+        const double gap = 8;
+        var cards = VisibleCards();
+        for (int i = 0; i < cards.Length; i++)
+        {
+            bool alone = i == cards.Length - 1 && i % 2 == 0;
+            Grid.SetRow(cards[i].Card, i / 2);
+            Grid.SetColumn(cards[i].Card, i % 2);
+            Grid.SetColumnSpan(cards[i].Card, alone ? 2 : 1);
+            cards[i].Card.Margin = new Thickness(i % 2 == 0 ? 0 : gap / 2, gap, i % 2 == 0 && !alone ? gap / 2 : 0, 0);
+        }
+    }
+
+    void ShowCard(bool open, UIElement body, UIElement summary, TextBlock chevron)
+    {
+        body.Visibility = Vis(open);
+        summary.Visibility = Vis(!open);
+        chevron.Text = Chevron(open);
     }
 
     void ApplySection(string key, bool open)
@@ -267,20 +314,14 @@ public partial class MainWindow : Window
                 FpsLowPanel.Visibility = FpsDetail.Visibility = Vis(open);
                 FpsChevron.Text = Chevron(open);
                 break;
-            case "Cpu": // collapsed: usage + temp in the header
-                CpuBody.Visibility = CpuName.Visibility = Vis(open);
-                CpuSummary.Visibility = Vis(!open);
-                CpuChevron.Text = Chevron(open);
+            case "Cpu": // collapsed: a one-line summary under the title
+                ShowCard(open, CpuBody, CpuSummary, CpuChevron);
                 break;
             case "Gpu":
-                GpuBody.Visibility = GpuName.Visibility = Vis(open);
-                GpuSummary.Visibility = Vis(!open);
-                GpuChevron.Text = Chevron(open);
+                ShowCard(open, GpuBody, GpuSummary, GpuChevron);
                 break;
-            case "Ram": // collapsed: used / total in the header
-                RamBody.Visibility = RamPctHeader.Visibility = Vis(open);
-                RamSummary.Visibility = Vis(!open);
-                RamChevron.Text = Chevron(open);
+            case "Ram":
+                ShowCard(open, RamBody, RamSummary, RamChevron);
                 break;
             default:
                 SetNetworkExpanded(open);
@@ -290,8 +331,8 @@ public partial class MainWindow : Window
 
     void SetNetworkExpanded(bool expanded)
     {
-        NetBody.Visibility = Vis(expanded);
-        NetChevron.Text = Chevron(expanded);
+        ShowCard(expanded, NetBody, NetSummary, NetChevron);
+        NetAppsCard.Visibility = Vis(expanded && _settings.ShowNet);
         if (expanded) { NetApps.ItemsSource = null; NetAppsEmpty.Text = "Measuring..."; NetAppsEmpty.Visibility = Visibility.Visible; }
         // Per-app capture only runs while the card is open and on screen.
         bool capture = expanded && _settings.Visible && _settings.ShowNet;
@@ -405,18 +446,30 @@ public partial class MainWindow : Window
 
     static string RateText(double bps) { var (v, u) = Rate(bps); return v + u; }
 
+    /// <summary>For the folded card: "371K", "1.2M".</summary>
+    static string ShortRate(double bps) => bps >= 1e6 ? $"{bps / 1e6:0.0}M" : bps >= 1e3 ? $"{bps / 1e3:0}K" : $"{bps:0}";
+
+    const double MinimumPeak = 1e6; // so that idle chatter doesn't fill the ring
+    double _downPeak = MinimumPeak, _upPeak = MinimumPeak;
+
     sealed record NetAppRow(string Name, string Down, string Up);
 
     void RenderNetwork(double down, double up, List<NetworkMonitor.AppTraffic>? apps)
     {
-        NetDownSummary.Text = RateText(down);
-        NetUpSummary.Text = RateText(up);
-        NetDownGraph.Push(down);
-        NetUpGraph.Push(up);
+        NetDownSummary.Text = ShortRate(down);
+        NetUpSummary.Text = ShortRate(up);
+        // A network has no natural 100%: the rings show the speed against the recent peak, which fades over a few minutes.
+        _downPeak = Math.Max(Math.Max(down, _downPeak * 0.99), MinimumPeak);
+        _upPeak = Math.Max(Math.Max(up, _upPeak * 0.99), MinimumPeak);
         if (NetBody.Visibility != Visibility.Visible) return;
+        NetRings.SetValues(100 * down / _downPeak, 100 * up / _upPeak);
 
-        (NetDown.Text, NetDownUnit.Text) = Rate(down);
-        (NetUp.Text, NetUpUnit.Text) = Rate(up);
+        var (upValue, upUnit) = Rate(up);
+        var (downValue, downUnit) = Rate(down);
+        NetRings.SetCentre(("\u2191" + upValue, upUnit), ("\u2193" + downValue, downUnit));
+        // Short units: "MB" instead of "MB/s", the two columns are narrow.
+        (UpPeak.Text, UpPeakUnit.Text) = (Rate(_upPeak).Value, Rate(_upPeak).Unit.Replace("/s", ""));
+        (DownPeak.Text, DownPeakUnit.Text) = (Rate(_downPeak).Value, Rate(_downPeak).Unit.Replace("/s", ""));
         if (apps == null) return;
         NetApps.ItemsSource = apps.Select(a => new NetAppRow(a.Name, RateText(a.Down), RateText(a.Up))).ToList();
         NetAppsEmpty.Text = "No traffic";
@@ -444,36 +497,42 @@ public partial class MainWindow : Window
     void Render(Snapshot s)
     {
         CpuName.Text = s.CpuName;
-        CpuLoad.Text = F(s.CpuLoad);
         CpuPower.Text = F(s.CpuPower);
         CpuTemp.Text = F(s.CpuTemp);
-        CpuClock.Text = F(s.CpuClockGHz, "0.00");
         if (s.CpuClockGHz is { } cc) CpuGraph.Push(cc);
 
         GpuName.Text = s.GpuName;
-        GpuLoad.Text = F(s.GpuLoad);
         GpuPower.Text = F(s.GpuPower);
         GpuTemp.Text = F(s.GpuTemp);
         GpuClock.Text = F(s.GpuClockGHz, "0.00");
         if (s.GpuClockGHz is { } gc) GpuGraph.Push(gc);
-        if (s.VramUsedMb is { } used && s.VramTotalMb is { } total && total > 0)
-        {
-            VramText.Text = $"{used / 1024:0.0} / {total / 1024:0}";
-            VramBar.ScaleX = Math.Clamp(used / total, 0, 1);
-        }
-        else VramText.Text = s.VramUsedMb is { } u ? $"{u / 1024:0.0}" : "--";
+        bool ram = s.RamTotalGb > 0;
+        string used = ram ? s.RamUsedGb.ToString("0.0") : "--", free = ram ? (s.RamTotalGb - s.RamUsedGb).ToString("0.0") : "--";
+        RamPct.Text = ram ? s.RamLoad.ToString("0") : "--";
+        RamFreePct.Text = ram ? (100 - Math.Round(s.RamLoad)).ToString("0") : "--";
 
-        RamUsed.Text = s.RamTotalGb > 0 ? s.RamUsedGb.ToString("0.0") : "--";
-        RamTotal.Text = $" / {s.RamTotalGb:0} GB";
-        RamPct.Text = s.RamTotalGb > 0 ? s.RamLoad.ToString("0") : "--";
-        RamBar.ScaleX = Math.Clamp(s.RamLoad / 100.0, 0, 1);
+        if (CpuBody.IsVisible)
+        {
+            CpuRings.SetValues(s.CpuLoad, s.CpuTemp); // 100 = 100 °C
+            CpuRings.SetCentre(("", ""), (F(s.CpuClockGHz, "0.0"), " GHz"));
+        }
+        if (GpuBody.IsVisible)
+        {
+            GpuRings.SetValues(s.GpuLoad, 100.0 * s.VramUsedMb / s.VramTotalMb);
+            GpuRings.SetCentre(("", ""), (F(s.VramUsedMb / 1024, "0.0"), " GB"));
+        }
+        if (RamBody.IsVisible)
+        {
+            RamRings.SetValues(ram ? s.RamLoad : null);
+            RamRings.SetCentre((used, " GB"), (free, " GB"));
+        }
 
         // Collapsed-header summaries.
-        CpuLoadS.Text = CpuLoad.Text;
+        CpuLoadS.Text = F(s.CpuLoad);
         CpuTempS.Text = CpuTemp.Text;
-        GpuLoadS.Text = GpuLoad.Text;
+        GpuLoadS.Text = F(s.GpuLoad);
         GpuTempS.Text = GpuTemp.Text;
-        RamUsedS.Text = RamUsed.Text;
-        RamTotalS.Text = RamTotal.Text;
+        RamUsedS.Text = used;
+        RamTotalS.Text = $" / {s.RamTotalGb:0} GB";
     }
 }
