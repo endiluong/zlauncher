@@ -32,6 +32,10 @@ sealed class ServiceEntry
     public string Command { get; set; } = "";
     /// <summary>Opened when the row is clicked. Http rows open Target when this is empty.</summary>
     public string Url { get; set; } = "";
+    /// <summary>Where CPU and memory are read over SSH, e.g. "me@server". Empty: not shown.</summary>
+    public string UsageHost { get; set; } = "";
+    /// <summary>"docker:text" (containers whose name contains it) or "user:name" (all processes of that user).</summary>
+    public string UsageOf { get; set; } = "";
 }
 
 sealed class WidgetPosition

@@ -48,6 +48,15 @@ A Strata server that was started as administrator can't be stopped from here; cl
 | `Tcp` | the port accepts a connection | 30 s |
 | `Ssh` | the command ends with exit code 0; its first output line is shown. Needs a key that works without a password. | 60 s |
 
+To show CPU and RAM next to a service, add where to read them. It uses SSH with a key, one read-only command per machine every 20 s:
+
+```json
+{ "Name": "My site", "Target": "https://example.com", "UsageHost": "me@server.example", "UsageOf": "docker:my-site" }
+```
+
+`UsageOf` is `docker:text` (all containers whose name contains the text; the SSH user must be allowed to run `docker stats`) or `user:name` (all processes of that user).
+CPU is the share of the whole machine.
+
 After one missed answer it asks again 5 seconds later, and only then turns red.
 
 Errors go to `%APPDATA%\ZHome\log.txt`. For tests, `ZHome.exe --settings <folder>` uses another settings folder.
