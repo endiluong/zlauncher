@@ -1,0 +1,170 @@
+<z:GlassWidget x:Class="ZGame.MainWindow"
+        xmlns="http://schemas.microsoft.com/winfx/2006/xaml/presentation"
+        xmlns:x="http://schemas.microsoft.com/winfx/2006/xaml"
+        xmlns:z="clr-namespace:ZWidgets"
+        Title="ZGame" Icon="pack://application:,,,/z.ico" Width="300" SizeToContent="Height"
+        WindowStyle="SingleBorderWindow" ResizeMode="NoResize" ShowInTaskbar="False" Topmost="True"
+        WindowStartupLocation="Manual" Left="-20000" Top="-20000"
+        Background="Transparent" Foreground="#F5FFFFFF"
+        FontFamily="Segoe UI Variable Display, Segoe UI" TextOptions.TextFormattingMode="Ideal"
+        UseLayoutRounding="True">
+
+    <WindowChrome.WindowChrome>
+        <WindowChrome GlassFrameThickness="-1" CaptionHeight="0" ResizeBorderThickness="0"
+                      CornerRadius="0" UseAeroCaptionButtons="False" NonClientFrameEdges="None"/>
+    </WindowChrome.WindowChrome>
+
+    <!-- Same text styles as ZMonitor's cards, same switch as Z Launcher -->
+    <Window.Resources>
+        <SolidColorBrush x:Key="GameBrush" Color="#30D158"/>
+        <SolidColorBrush x:Key="Dim" Color="#8CFFFFFF"/>
+        <SolidColorBrush x:Key="Faint" Color="#59FFFFFF"/>
+        <FontFamily x:Key="Icons">Segoe Fluent Icons, Segoe MDL2 Assets</FontFamily>
+        <Style x:Key="Caption" TargetType="TextBlock">
+            <Setter Property="FontSize" Value="11"/>
+            <Setter Property="Foreground" Value="{StaticResource Dim}"/>
+            <Setter Property="TextTrimming" Value="CharacterEllipsis"/>
+        </Style>
+        <Style x:Key="Label" TargetType="TextBlock">
+            <Setter Property="FontSize" Value="9.5"/>
+            <Setter Property="FontWeight" Value="SemiBold"/>
+            <Setter Property="Foreground" Value="{StaticResource Faint}"/>
+        </Style>
+        <Style x:Key="Value" TargetType="TextBlock">
+            <Setter Property="FontSize" Value="21"/>
+            <Setter Property="FontWeight" Value="SemiBold"/>
+            <Setter Property="Margin" Value="0,1,0,0"/>
+        </Style>
+        <Style x:Key="Switch" TargetType="ToggleButton">
+            <Setter Property="Cursor" Value="Hand"/>
+            <Setter Property="Focusable" Value="False"/>
+            <Setter Property="Template">
+                <Setter.Value>
+                    <ControlTemplate TargetType="ToggleButton">
+                        <Grid Width="44" Height="26" Background="Transparent">
+                            <Border x:Name="Track" CornerRadius="13" Background="#33FFFFFF"/>
+                            <Ellipse x:Name="Knob" Width="22" Height="22" Fill="White" HorizontalAlignment="Left" Margin="2,0"/>
+                        </Grid>
+                        <ControlTemplate.Triggers>
+                            <Trigger Property="IsChecked" Value="True">
+                                <Setter TargetName="Track" Property="Background" Value="{StaticResource GameBrush}"/>
+                                <Setter TargetName="Knob" Property="HorizontalAlignment" Value="Right"/>
+                            </Trigger>
+                            <Trigger Property="IsEnabled" Value="False"><Setter Property="Opacity" Value="0.4"/></Trigger>
+                        </ControlTemplate.Triggers>
+                    </ControlTemplate>
+                </Setter.Value>
+            </Setter>
+        </Style>
+        <Style x:Key="Flat" TargetType="Button">
+            <Setter Property="Cursor" Value="Hand"/>
+            <Setter Property="Focusable" Value="False"/>
+            <Setter Property="Foreground" Value="#F5FFFFFF"/>
+            <Setter Property="Template">
+                <Setter.Value>
+                    <ControlTemplate TargetType="Button"><Border Background="Transparent"><ContentPresenter/></Border></ControlTemplate>
+                </Setter.Value>
+            </Setter>
+        </Style>
+        <Style x:Key="Tick" TargetType="CheckBox">
+            <Setter Property="Cursor" Value="Hand"/>
+            <Setter Property="Focusable" Value="False"/>
+            <Setter Property="Foreground" Value="#F5FFFFFF"/>
+            <Setter Property="Template">
+                <Setter.Value>
+                    <ControlTemplate TargetType="CheckBox">
+                        <DockPanel Background="Transparent">
+                            <Border x:Name="Box" Width="15" Height="15" CornerRadius="4.5" BorderThickness="1" BorderBrush="#59FFFFFF" Margin="0,0,9,0" VerticalAlignment="Center">
+                                <TextBlock x:Name="Mark" Text="&#xE73E;" FontFamily="{StaticResource Icons}" FontSize="9" Foreground="White"
+                                           HorizontalAlignment="Center" VerticalAlignment="Center" Visibility="Collapsed"/>
+                            </Border>
+                            <ContentPresenter VerticalAlignment="Center"/>
+                        </DockPanel>
+                        <ControlTemplate.Triggers>
+                            <Trigger Property="IsChecked" Value="True">
+                                <Setter TargetName="Box" Property="Background" Value="{StaticResource GameBrush}"/>
+                                <Setter TargetName="Box" Property="BorderBrush" Value="{StaticResource GameBrush}"/>
+                                <Setter TargetName="Mark" Property="Visibility" Value="Visible"/>
+                            </Trigger>
+                            <Trigger Property="IsEnabled" Value="False"><Setter Property="Opacity" Value="0.5"/></Trigger>
+                        </ControlTemplate.Triggers>
+                    </ControlTemplate>
+                </Setter.Value>
+            </Setter>
+        </Style>
+        <Style TargetType="ScrollBar">
+            <Setter Property="Width" Value="4"/>
+            <Setter Property="MinWidth" Value="4"/>
+            <Setter Property="Template">
+                <Setter.Value>
+                    <ControlTemplate TargetType="ScrollBar">
+                        <Track x:Name="PART_Track" IsDirectionReversed="True">
+                            <Track.Thumb>
+                                <Thumb><Thumb.Template><ControlTemplate TargetType="Thumb"><Border CornerRadius="2" Background="#40FFFFFF"/></ControlTemplate></Thumb.Template></Thumb>
+                            </Track.Thumb>
+                        </Track>
+                    </ControlTemplate>
+                </Setter.Value>
+            </Setter>
+        </Style>
+    </Window.Resources>
+
+    <Window.ContextMenu>
+        <ContextMenu>
+            <MenuItem x:Name="MenuTopmost" Header="Always on top" IsCheckable="True" Click="OnTopmostClick"/>
+            <MenuItem x:Name="MenuLocked" Header="Lock position" IsCheckable="True" Click="OnLockClick"/>
+            <Separator/>
+            <MenuItem Header="Exit" Click="OnExitClick"/>
+        </ContextMenu>
+    </Window.ContextMenu>
+
+    <Border x:Name="Root" Padding="14,12,14,14" Background="#38000000">
+        <StackPanel>
+            <DockPanel Margin="0,0,0,10">
+                <ToggleButton x:Name="GameSwitch" DockPanel.Dock="Right" Style="{StaticResource Switch}" Checked="OnGameSwitch" Unchecked="OnGameSwitch" AutomationProperties.Name="Game Mode"/>
+                <StackPanel VerticalAlignment="Center">
+                    <TextBlock Text="GAME MODE" FontSize="12" FontWeight="SemiBold" Foreground="{StaticResource GameBrush}"/>
+                    <TextBlock x:Name="Status" Text="Off" Style="{StaticResource Caption}" Margin="0,1,8,0"/>
+                </StackPanel>
+            </DockPanel>
+
+            <UniformGrid Columns="3">
+                <StackPanel>
+                    <TextBlock Text="RAM FREE" Style="{StaticResource Label}"/>
+                    <TextBlock Style="{StaticResource Value}"><Run x:Name="RamFree" Text="--"/><Run Text=" GB" FontSize="12" Foreground="{StaticResource Dim}"/></TextBlock>
+                </StackPanel>
+                <StackPanel Margin="8,0,0,0">
+                    <TextBlock Text="CPU" Style="{StaticResource Label}"/>
+                    <TextBlock Style="{StaticResource Value}"><Run x:Name="Cpu" Text="--"/><Run Text="%" FontSize="12" Foreground="{StaticResource Dim}"/></TextBlock>
+                </StackPanel>
+                <StackPanel>
+                    <TextBlock Text="FREED" Style="{StaticResource Label}"/>
+                    <TextBlock Style="{StaticResource Value}"><Run x:Name="Freed" Text="--"/><Run Text=" GB" FontSize="12" Foreground="{StaticResource Dim}"/></TextBlock>
+                </StackPanel>
+            </UniformGrid>
+
+            <Button Style="{StaticResource Flat}" Click="OnListToggle" Margin="0,12,0,0" ToolTip="Choose which apps Game Mode closes">
+                <DockPanel>
+                    <TextBlock x:Name="ListTitle" Text="APPS TO CLOSE" Style="{StaticResource Label}" VerticalAlignment="Center"/>
+                    <TextBlock x:Name="ListChevron" DockPanel.Dock="Right" FontFamily="{StaticResource Icons}" FontSize="10" Foreground="{StaticResource Dim}" VerticalAlignment="Center" Margin="8,1,0,0"/>
+                    <TextBlock x:Name="ListSummary" Style="{StaticResource Caption}" HorizontalAlignment="Right"/>
+                </DockPanel>
+            </Button>
+
+            <ScrollViewer x:Name="ListBody" MaxHeight="216" VerticalScrollBarVisibility="Auto" Focusable="False" Margin="0,6,0,0">
+                <ItemsControl x:Name="Apps" Margin="0,0,6,0">
+                    <ItemsControl.ItemTemplate>
+                        <DataTemplate>
+                            <CheckBox Style="{StaticResource Tick}" IsChecked="{Binding Ticked, Mode=OneTime}" IsEnabled="{Binding CanTick}" Checked="OnTick" Unchecked="OnTick" Margin="0,4" ToolTip="{Binding Key}">
+                                <DockPanel>
+                                    <TextBlock Text="{Binding Size}" DockPanel.Dock="Right" FontSize="11" Foreground="{StaticResource Dim}" Margin="8,0,0,0"/>
+                                    <TextBlock Text="{Binding Name}" FontSize="11.5" TextTrimming="CharacterEllipsis"/>
+                                </DockPanel>
+                            </CheckBox>
+                        </DataTemplate>
+                    </ItemsControl.ItemTemplate>
+                </ItemsControl>
+            </ScrollViewer>
+        </StackPanel>
+    </Border>
+</z:GlassWidget>

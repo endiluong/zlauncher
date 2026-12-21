@@ -13,7 +13,11 @@ Frosted-glass, always-on-top hardware widget for Windows 11 (WPF / .NET 10).
 | Network ↓/↑ (collapsible card, collapsed by default) | Counters of the adapter that has the default gateway, so WSL / Hyper-V virtual adapters are not double counted |
 | Top 3 network apps (when expanded) | Microsoft-Windows-Kernel-Network ETW events (TCP/UDP, IPv4/IPv6, loopback excluded), averaged over 3 s. This capture only runs while the card is open. |
 
-**Collapsible sections:** click any header (the chevron on the right) to fold that section. Each section's state is remembered.
+**Rings:** CPU shows usage (outer) and temperature (inner, 100 = 100 °C), GPU usage and VRAM, Memory the part in use, Network download and upload against their recent peak.
+In the middle: CPU usage / clock, GPU usage / VRAM, Memory used / free, Network up / down.
+A change glides in over 0.4 s. Between changes nothing is redrawn, and with *Animation effects* off in Windows the rings jump.
+
+**Collapsible sections:** click any header (the chevron on the right) to fold that section; the card beside it folds too. Each section's state is remembered.
 
 | Section | Collapsed shows | Default |
 |---|---|---|
