@@ -91,6 +91,12 @@ public class WidgetWindow : Window
         Native.DwmSetWindowAttribute(_hwnd, Native.DWMWA_SYSTEMBACKDROP_TYPE, ref backdrop, 4);
     }
 
+    /// <summary>
+    /// The widget opens without taking the focus, so Windows would paint the flat "inactive" glass until the first click.
+    /// Telling the frame it is active gives it the acrylic right away, without activating the window.
+    /// </summary>
+    void ShowActiveLook() => Native.DefWindowProc(_hwnd, Native.WM_NCACTIVATE, new IntPtr(1), IntPtr.Zero);
+
     static IntPtr KeepActiveLook(IntPtr hwnd, int msg, IntPtr wParam, IntPtr lParam, ref bool handled)
     {
         if (msg != Native.WM_NCACTIVATE || wParam != IntPtr.Zero) return IntPtr.Zero;
@@ -110,6 +116,7 @@ public class WidgetWindow : Window
     void OnFirstRender(object? sender, EventArgs e)
     {
         ContentRendered -= OnFirstRender;
+        ShowActiveLook();
         var monitors = Native.GetMonitors();
         if (monitors.Count == 0 || !Native.GetWindowRect(_hwnd, out var r)) return;
         int w = r.Right - r.Left;

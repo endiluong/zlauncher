@@ -1,0 +1,81 @@
+<z:GlassWidget x:Class="ZClaude.MainWindow"
+        xmlns="http://schemas.microsoft.com/winfx/2006/xaml/presentation"
+        xmlns:x="http://schemas.microsoft.com/winfx/2006/xaml"
+        xmlns:z="clr-namespace:ZWidgets"
+        Title="ZClaude" Icon="pack://application:,,,/z.ico" Width="300" SizeToContent="Height"
+        WindowStyle="SingleBorderWindow" ResizeMode="NoResize" ShowInTaskbar="False" Topmost="True"
+        WindowStartupLocation="Manual" Left="-20000" Top="-20000"
+        Background="Transparent" Foreground="#F5FFFFFF"
+        FontFamily="Segoe UI Variable Display, Segoe UI" TextOptions.TextFormattingMode="Ideal"
+        UseLayoutRounding="True">
+
+    <WindowChrome.WindowChrome>
+        <WindowChrome GlassFrameThickness="-1" CaptionHeight="0" ResizeBorderThickness="0"
+                      CornerRadius="0" UseAeroCaptionButtons="False" NonClientFrameEdges="None"/>
+    </WindowChrome.WindowChrome>
+
+    <!-- Same text styles as ZMonitor's cards -->
+    <Window.Resources>
+        <SolidColorBrush x:Key="SessionBrush" Color="#E8825F"/>
+        <SolidColorBrush x:Key="WeekBrush" Color="#F5BFA6"/>
+        <SolidColorBrush x:Key="Dim" Color="#8CFFFFFF"/>
+        <SolidColorBrush x:Key="Faint" Color="#59FFFFFF"/>
+        <Style x:Key="Caption" TargetType="TextBlock">
+            <Setter Property="FontSize" Value="11"/>
+            <Setter Property="Foreground" Value="{StaticResource Dim}"/>
+            <Setter Property="TextTrimming" Value="CharacterEllipsis"/>
+        </Style>
+        <Style x:Key="Label" TargetType="TextBlock">
+            <Setter Property="FontSize" Value="9.5"/>
+            <Setter Property="FontWeight" Value="SemiBold"/>
+            <Setter Property="Foreground" Value="{StaticResource Faint}"/>
+        </Style>
+        <Style x:Key="Value" TargetType="TextBlock">
+            <Setter Property="FontSize" Value="21"/>
+            <Setter Property="FontWeight" Value="SemiBold"/>
+            <Setter Property="Margin" Value="0,1,0,0"/>
+        </Style>
+    </Window.Resources>
+
+    <Window.ContextMenu>
+        <ContextMenu>
+            <MenuItem Header="Refresh now" Click="OnRefreshClick"/>
+            <MenuItem x:Name="MenuSignIn" Header="Sign in to Claude Code..." Click="OnSignInClick" Visibility="Collapsed"/>
+            <Separator/>
+            <MenuItem x:Name="MenuTopmost" Header="Always on top" IsCheckable="True" Click="OnTopmostClick"/>
+            <MenuItem x:Name="MenuLocked" Header="Lock position" IsCheckable="True" Click="OnLockClick"/>
+            <Separator/>
+            <MenuItem Header="Exit" Click="OnExitClick"/>
+        </ContextMenu>
+    </Window.ContextMenu>
+
+    <Border x:Name="Root" Padding="14,12,14,14" Background="#38000000">
+        <StackPanel>
+            <DockPanel Margin="0,0,0,10">
+                <TextBlock Text="CLAUDE" FontSize="12" FontWeight="SemiBold" Foreground="{StaticResource SessionBrush}" VerticalAlignment="Center"/>
+                <TextBlock x:Name="Status" Style="{StaticResource Caption}" HorizontalAlignment="Right" VerticalAlignment="Center" Margin="12,0,0,0"/>
+            </DockPanel>
+            <DockPanel>
+                <z:Rings x:Name="UsageRings" Width="88" Height="88" OuterStroke="#E8825F" InnerStroke="#F5BFA6" Margin="0,0,16,0"/>
+                <StackPanel VerticalAlignment="Center">
+                    <StackPanel Orientation="Horizontal">
+                        <Ellipse Width="6" Height="6" Fill="{StaticResource SessionBrush}" VerticalAlignment="Center" Margin="0,1,6,0"/>
+                        <TextBlock Text="5-HOUR" Style="{StaticResource Label}"/>
+                    </StackPanel>
+                    <DockPanel>
+                        <TextBlock Style="{StaticResource Value}"><Run x:Name="Session" Text="--"/><Run Text="%" FontSize="12" Foreground="{StaticResource Dim}"/></TextBlock>
+                        <TextBlock x:Name="SessionReset" Style="{StaticResource Caption}" HorizontalAlignment="Right" VerticalAlignment="Bottom" Margin="8,0,0,4"/>
+                    </DockPanel>
+                    <StackPanel Orientation="Horizontal" Margin="0,8,0,0">
+                        <Ellipse Width="6" Height="6" Fill="{StaticResource WeekBrush}" VerticalAlignment="Center" Margin="0,1,6,0"/>
+                        <TextBlock Text="WEEKLY" Style="{StaticResource Label}"/>
+                    </StackPanel>
+                    <DockPanel>
+                        <TextBlock Style="{StaticResource Value}"><Run x:Name="Week" Text="--"/><Run Text="%" FontSize="12" Foreground="{StaticResource Dim}"/></TextBlock>
+                        <TextBlock x:Name="WeekReset" Style="{StaticResource Caption}" HorizontalAlignment="Right" VerticalAlignment="Bottom" Margin="8,0,0,4"/>
+                    </DockPanel>
+                </StackPanel>
+            </DockPanel>
+        </StackPanel>
+    </Border>
+</z:GlassWidget>

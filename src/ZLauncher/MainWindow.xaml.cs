@@ -345,6 +345,8 @@ public partial class MainWindow : Window
                 OpacitySlider.Value = ZMonitorControl.Get(s, "Opacity", 1.0);
             NextMonitorButton.IsEnabled = QuitButton.IsEnabled = running;
             AutostartSwitch.IsEnabled = installed && !_autostartBusy;
+            GameCard.Refresh();
+            ClaudeCard.Refresh();
         }
         finally { _refreshing = false; }
     }

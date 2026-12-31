@@ -22,6 +22,7 @@
 
   <ItemGroup>
     <PackageReference Include="LibreHardwareMonitorLib" Version="0.9.6" />
+    <Compile Include="..\Shared\Rings.cs" Link="Rings.cs" />
     <Resource Include="..\..\assets\z.ico" Link="z.ico" />
   </ItemGroup>
 

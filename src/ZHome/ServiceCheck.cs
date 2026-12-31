@@ -68,22 +68,10 @@ sealed class ServiceCheck(ServiceEntry entry)
 
     async Task<string?> SshAsync()
     {
-        if (entry.Target.Length == 0 || entry.Target.StartsWith('-')) return null;
-        var info = new ProcessStartInfo("ssh.exe") { CreateNoWindow = true, UseShellExecute = false, RedirectStandardOutput = true, RedirectStandardError = true };
-        foreach (var a in new[] { "-n", "-T", "-o", "BatchMode=yes", "-o", "ConnectTimeout=5", entry.Target, entry.Command }) info.ArgumentList.Add(a);
-        using var p = Process.Start(info)!;
-        using var cts = new CancellationTokenSource(TimeSpan.FromSeconds(15));
-        try
-        {
-            var err = p.StandardError.ReadToEndAsync(cts.Token);
-            string text = (await p.StandardOutput.ReadToEndAsync(cts.Token)).Trim();
-            await err;
-            await p.WaitForExitAsync(cts.Token);
-            if (p.ExitCode != 0) return null;
-            string line = text.Split('\n')[0].Trim();
-            return line.Length == 0 ? "up" : line.Length > 18 ? line[..18] : line;
-        }
-        catch (OperationCanceledException) { try { p.Kill(); } catch (InvalidOperationException) { } return null; }
+        var (code, text) = await Ssh.RunAsync(entry.Target, entry.Command);
+        if (code != 0) return null;
+        string line = text.Split('\n')[0].Trim();
+        return line.Length == 0 ? "up" : line.Length > 18 ? line[..18] : line;
     }
 
     static string Ago(TimeSpan t) => t.TotalMinutes < 1 ? "now" : t.TotalHours < 1 ? $"{t.TotalMinutes:0} min" : t.TotalDays < 1 ? $"{t.TotalHours:0} h" : $"{t.TotalDays:0} d";
